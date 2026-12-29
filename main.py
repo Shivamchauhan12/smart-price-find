@@ -29,9 +29,12 @@ REGION_CONFIG = {
 def _get_secret(key: str) -> str:
     try:
         val = st.secrets.get(key, "")
-        return val.strip() if isinstance(val, str) else ""
+        if isinstance(val, str) and val.strip():
+            return val.strip()
     except Exception:
-        return ""
+        pass
+    env_val = os.environ.get(key) or os.environ.get(key.upper()) or ""
+    return env_val.strip()
 
 
 def detect_product_name(
