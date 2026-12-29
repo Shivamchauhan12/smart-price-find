@@ -82,7 +82,7 @@ st.write(
     """
 )
 
-# ---------------- Sidebar: Region & API Keys ----------------
+# ---------------- Sidebar: Region & Currency ----------------
 with st.sidebar:
     st.header("🌍 Region & Currency")
     selected_region_label = st.selectbox(
@@ -92,25 +92,9 @@ with st.sidebar:
     )
     region = REGION_CONFIG[selected_region_label]
 
-    st.divider()
-    st.header("🔑 API Keys")
-    st.caption("Loaded from `.streamlit/secrets.toml` when present; override here if needed.")
-
-    serp_api_key = st.text_input(
-        "SerpApi Key",
-        value=_get_secret("serp_api_key"),
-        type="password",
-    )
-    gemini_api_key = st.text_input(
-        "Gemini API Key (Free tier)",
-        value=_get_secret("gemini_api_key"),
-        type="password",
-    )
-    groq_api_key = st.text_input(
-        "Groq API Key",
-        value=_get_secret("groq_api_key"),
-        type="password",
-    )
+serp_api_key = _get_secret("serp_api_key")
+gemini_api_key = _get_secret("gemini_api_key")
+groq_api_key = _get_secret("groq_api_key")
 
 # ---------------- Session State ----------------
 for key, default in (
