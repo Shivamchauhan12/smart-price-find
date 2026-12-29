@@ -1,9 +1,9 @@
 import streamlit as st
 from PIL import Image
-from transformers.models.blip import BlipProcessor, BlipForConditionalGeneration
 
 @st.cache_resource
 def load_blip_model():
+    from transformers.models.blip import BlipProcessor, BlipForConditionalGeneration
     processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base", use_fast=False)
     model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base")
     return processor, model

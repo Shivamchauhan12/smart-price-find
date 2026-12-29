@@ -3,25 +3,42 @@ from groq import Groq
 from PIL import Image
 import io, base64
 
-# Vision-capable models to try in order (most capable first)
+# Vision-capable models to try in order
 _GROQ_VISION_MODELS = [
-    "meta-llama/llama-4-maverick-17b-128e-instruct",
-    "llama-3.2-11b-vision-preview",
-    "llama-3.2-90b-vision-preview",
+    "qwen/qwen3.8-27b",
 ]
 
+_PRODUCT_PROMPT = (
+    "Identify the exact product in this image for an e-commerce price search. "
+    "Include brand, product name, model number, and key variant (color/size/capacity) if visible. "
+    "Return ONLY a concise search query (max 10 words), with no extra text or punctuation."
+)
+
 @st.cache_resource
-def load_groq_client():
-    return Groq(api_key=st.secrets["groq_api_key"])
+def load_groq_client(api_key: str):
+    return Groq(api_key=api_key)
+
+def _get_groq_api_key(api_key: str | None = None) -> str | None:
+    if api_key and api_key.strip():
+        return api_key.strip()
+    try:
+        val = st.secrets.get("groq_api_key")
+        return val.strip() if isinstance(val, str) and val.strip() else None
+    except Exception:
+        return None
 
 def _image_to_b64(image: Image.Image) -> str:
     buf = io.BytesIO()
     image.save(buf, format="JPEG")
     return base64.b64encode(buf.getvalue()).decode("utf-8")
 
-def extract_item_name_groq(image: Image.Image):
-    """Try to get caption from Groq API using available vision models."""
-    client = load_groq_client()
+def extract_item_name_groq(image: Image.Image, api_key: str | None = None):
+    """Try to get product search query from Groq API using available vision models."""
+    resolved_key = _get_groq_api_key(api_key)
+    if not resolved_key:
+        return None, "groq_missing_key"
+
+    client = load_groq_client(resolved_key)
     img_b64 = _image_to_b64(image)
 
     for model in _GROQ_VISION_MODELS:
@@ -34,7 +51,7 @@ def extract_item_name_groq(image: Image.Image):
                         "content": [
                             {
                                 "type": "text",
-                                "text": "Describe the product in this image briefly (just the product name and brand if visible, no extra text)."
+                                "text": _PRODUCT_PROMPT,
                             },
                             {
                                 "type": "image_url",
@@ -45,12 +62,13 @@ def extract_item_name_groq(image: Image.Image):
                         ],
                     }
                 ],
-                max_tokens=100,
+                max_tokens=80,
                 temperature=0.1,
             )
-            caption = response.choices[0].message.content.strip()
-            print(f"✅ Groq succeeded with model: {model}")
-            return caption, f"Groq ({model.split('/')[-1]})"
+            caption = response.choices[0].message.content.strip().strip('"').strip("'")
+            if caption:
+                print(f"✅ Groq succeeded with model: {model}")
+                return caption, f"Groq ({model.split('/')[-1]})"
 
         except Exception as e:
             err_msg = str(e).lower()

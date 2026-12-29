@@ -84,8 +84,8 @@ def render_video_grid(videos, group="videos"):
         elif "youtu.be/" in video_url:
             vid = video_url.split("youtu.be/")[1].split("?")[0]
 
-        embed_url = f"https://www.youtube.com/watch?v={vid}" if vid else video_url
-        thumbnail = v.get("thumbnail") or f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"
+        embed_url = f"https://www.youtube.com/embed/{vid}" if vid else video_url
+        thumbnail = v.get("thumbnail") or (f"https://img.youtube.com/vi/{vid}/hqdefault.jpg" if vid else "")
         title = (v.get("title") or "").replace('"', "&quot;")
 
         html += f"""
@@ -97,4 +97,5 @@ def render_video_grid(videos, group="videos"):
         """
 
     html += "</div>"
-    st.components.v1.html(html, height=520, scrolling=True)
+    grid_height = 250 if len(videos) <= 3 else 480
+    st.components.v1.html(html, height=grid_height, scrolling=True)
